@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ESIGN  - ايساين </title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap');
+
+  :root {
+    --primary: #d946ef; /* فوشيا نيون */
+    --accent: #00f2ff;  /* سيان ساطع */
+    --purple: #8b5cf6;  /* بنفسجي ملكي */
+    --bg: #030307;      /* أسود كربوني عميق */
+    --panel: rgba(15, 12, 30, 0.7); 
+    --border: rgba(217, 70, 239, 0.2);
+    --text: #f3f4f6;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Tajawal', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== BACKGROUND CANVAS ===== */
+  #bgCanvas {
+    position: fixed; inset: 0; z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ===== NEW DRAG-DOWN TOAST ===== */
+  #toast {
+    position: fixed;
+    top: -150px; /* مخفي في البداية خارج الشاشة */
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    background: rgba(15, 12, 30, 0.85);
+    border: 1px solid var(--primary);
+    border-radius: 24px;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 15px 35px rgba(217, 70, 239, 0.25), inset 0 1px 1px rgba(255,255,255,0.1);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+    transition: all 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* حركة مطاطية احترافية عند النزول */
+    opacity: 0;
+    width: 92%;
+    max-width: 450px;
+  }
+  #toast.show {
+    top: 20px;
+    opacity: 1;
+  }
+  #toast.hide {
+    top: -150px;
+    opacity: 0;
+    transition: all 0.5s ease-in;
+  }
+  .toast-icon {
+    font-size: 32px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: pulseGlow 1.5s infinite ease-in-out;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { filter: drop-shadow(0 0 2px var(--primary)); transform: scale(1); }
+    50% { filter: drop-shadow(0 0 8px var(--primary)); transform: scale(1.1); }
+  }
+  .toast-text { text-align: right; flex-grow: 1; }
+  .toast-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #fff;
+  }
+  .toast-sub {
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    margin-top: 3px;
+  }
+  .toast-badge {
+    background: linear-gradient(135deg, var(--primary), var(--purple));
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 12px;
+    box-shadow: 0 0 10px rgba(217, 70, 239, 0.4);
+  }
+
+  /* ===== SIDE PROFILE FLOATING ===== */
+  .side-line {
+    position: fixed; left: 20px; top: 25px;
+    z-index: 100;
+  }
+  .side-avatar {
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 2px solid var(--primary);
+    box-shadow: 0 0 15px rgba(217, 70, 239, 0.4);
+    background: #000; overflow: hidden;
+    transition: transform 0.3s ease;
+  }
+  .side-avatar:hover { transform: scale(1.1) rotate(5deg); }
+  .side-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* ===== MAIN CONTAINER ===== */
+  .shell {
+    position: relative; z-index: 1;
+    max-width: 520px; margin: 0 auto;
+    padding: 85px 16px 50px;
+  }
+
+  .glass {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  /* ===== HERO AREA ===== */
+  .hero {
+    border-radius: 32px;
+    padding: 28px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(145deg, rgba(20, 15, 35, 0.8), rgba(10, 8, 20, 0.8));
+    border: 1px solid rgba(217, 70, 239, 0.25);
+  }
+  .hero-top {
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;
+  }
+  .app-icon {
+    width: 96px; height: 96px; border-radius: 26px;
+    overflow: hidden;
+    border: 2px solid var(--primary);
+    box-shadow: 0 0 30px rgba(217, 70, 239, 0.35);
+    position: relative;
+  }
+  .app-icon img { width: 100%; height: 100%; object-fit: cover; }
+
+  .eyebrow {
+    font-size: 11px; font-weight: 900;
+    letter-spacing: 2px;
+    color: var(--accent);
+    background: rgba(0, 242, 255, 0.1);
+    border: 1px solid rgba(0, 242, 255, 0.25);
+    padding: 4px 14px; border-radius: 50px;
+    margin-bottom: 4px;
+  }
+  .app-name {
+    font-size: 28px; font-weight: 900; color: #fff;
+    background: linear-gradient(135deg, #fff, #c084fc);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .app-sub { font-size: 13px; color: rgba(255,255,255,0.5); }
+
+  .new-badge {
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    color: #030307; font-size: 11px; font-weight: 900;
+    padding: 4px 16px; border-radius: 50px; margin-top: 8px;
+    box-shadow: 0 4px 15px rgba(217, 70, 239, 0.3);
+  }
+
+  /* ===== MODERN BUTTON SETUP ===== */
+  .btn-wrap { margin-top: 24px; width: 100%; }
+  .download-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 60px;
+    border-radius: 20px; font-weight: 900; font-size: 17px;
+    border: none; cursor: pointer;
+    background: linear-gradient(135deg, var(--purple) 0%, var(--primary) 50%, var(--accent) 100%);
+    background-size: 200% auto;
+    color: #fff; position: relative; overflow: hidden;
+    box-shadow: 0 8px 25px rgba(217, 70, 239, 0.35);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .download-btn:hover {
+    background-position: right center;
+    box-shadow: 0 12px 30px rgba(217, 70, 239, 0.5);
+  }
+  .download-btn:active { transform: scale(0.96); }
+  
+  .progress-fill {
+    position: absolute; right: 0; top: 0;
+    height: 100%; width: 0%;
+    background: rgba(255, 255, 255, 0.15);
+    transition: width 0.1s ease;
+  }
+  .btn-content { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; }
+  .success-icon { display: none; }
+
+  /* ===== PREMIUM STATS ===== */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 12px; margin-top: 24px; width: 100%;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 18px; padding: 14px 8px;
+    text-align: center;
+    transition: border-color 0.3s;
+  }
+  .stat-card:hover { border-color: rgba(217, 70, 239, 0.2); }
+  .stat-num {
+    font-size: 18px; font-weight: 900; color: #fff;
+  }
+  .stat-label { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 4px; }
+
+  /* ===== TUTORIAL LINK ===== */
+  .tutorial-link {
+    margin-top: 16px; padding: 18px 22px;
+    border-radius: 24px;
+    border: 1px solid rgba(0, 242, 255, 0.15);
+    display: flex; align-items: center; justify-content: space-between;
+    text-decoration: none; transition: all 0.3s ease;
+    background: linear-gradient(90deg, rgba(0, 242, 255, 0.03), transparent);
+  }
+  .tutorial-link:hover {
+    border-color: var(--accent);
+    background: rgba(0, 242, 255, 0.07);
+    transform: translateX(-3px);
+  }
+  .tut-right { display: flex; align-items: center; gap: 14px; }
+  .tutorial-icon {
+    width: 44px; height: 44px; border-radius: 14px;
+    background: rgba(0, 242, 255, 0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: var(--accent);
+  }
+  .tutorial-text p { font-size: 14px; color: #fff; font-weight: 700; }
+  .tutorial-text span { font-size: 12px; color: rgba(255,255,255,0.5); }
+  .arrow-left { color: var(--accent); font-weight: 900; }
+
+  /* ===== FEATURES PANELS ===== */
+  .features-panel {
+    border-radius: 32px; padding: 26px; margin-top: 16px;
+  }
+  .section-title {
+    font-size: 16px; font-weight: 900; text-align: center; margin-bottom: 20px;
+    color: #fff; letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .features-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .feature-card {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px; padding: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+    transition: all 0.3s ease;
+  }
+  .feature-card:hover {
+    border-color: var(--primary);
+    background: rgba(217, 70, 239, 0.03);
+    transform: translateY(-3px);
+  }
+  .feat-icon {
+    font-size: 24px;
+    width: 40px; height: 40px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .feat-text { font-size: 13px; color: rgba(255,255,255,0.7); font-weight: 500; line-height: 1.4; }
+
+  /* ===== FOOTER SECTION ===== */
+  .footer {
+    text-align: center; margin-top: 24px; padding: 24px;
+    border-radius: 24px; font-size: 13px; color: rgba(255,255,255,0.4);
+  }
+  .footer a { color: var(--primary); font-weight: 700; text-decoration: none; }
+  .footer-logo {
+    font-size: 20px; font-weight: 900; letter-spacing: 3px;
+    color: #fff; margin-bottom: 6px;
+  }
+
+  /* ===== LUXURY FLOATING PARTICLES ===== */
+  .particle {
+    position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
+    animation: floatUp linear infinite; opacity: 0;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(105vh) scale(0.3); opacity: 0; }
+    20% { opacity: 0.4; }
+    80% { opacity: 0.2; }
+    100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div id="toast">
+  <div class="toast-icon">✨</div>
+  <div class="toast-text">
+    <div class="toast-title">إصدار آيساين المجاني الجديد</div>
+    <div class="toast-sub">شهادة جديدة تعمل ومتاحة مجاناً للجميع</div>
+  </div>
+  <div class="toast-badge">نشط الآن</div>
+</div>
+
+<div class="side-line">
+  <div class="side-avatar">
+    <img src="https://i.ibb.co/TBDypBdD/image.png" alt="Owner">
+  </div>
+</div>
+
+<main class="shell">
+
+  <section class="hero glass">
+    <div class="hero-top">
+      <div class="app-icon">
+        <img src="https://i.ibb.co/kgZXfH7Z/icon-3x.png" alt="ESIGN">
+      </div>
+      <div>
+        <div class="eyebrow">قناة اترهيب الرسمية</div>
+        <h1 class="app-name">ايساين ESIGN</h1>
+        <div class="app-sub">توقيع وإدارة ملفات الـ IPA بكل سهولة</div>
+        <div class="new-badge">✦ شهادة مجانية جديدة ✦</div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num">100%</div>
+        <div class="stat-label">مجاني بالكامل</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">دعم جميع الاصدارات</div>
+        <div class="stat-label">ايفون</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">FREE</div>
+        <div class="stat-label">النسخة المستقرة</div>
+      </div>
+    </div>
+
+    <div class="btn-wrap">
+      <button class="download-btn" onclick="startDownload(this, 'itms-services://?action=download-manifest&url=https://github.com/dfreeeei/Mngggg/releases/download/T/manifest.plist')">
+        <div class="progress-fill"></div>
+        <div class="btn-content">
+          <span class="btnText">⚡ اضغط للتثبيت الفوري</span>
+          <span class="success-icon">✓</span>
+        </div>
+      </button>
+    </div>
+  </section>
+
+  <a href="https://t.me/atraheeb7/55" class="tutorial-link glass">
+    <div class="tut-right">
+      <div class="tutorial-icon">🛡️</div>
+      <div class="tutorial-text">
+        <p>حل مشكلة مطور مؤسسة غير موثوق</p>
+        <span>اضغط هنا لمشاهدة فيديو الشرح السريع</span>
+      </div>
+    </div>
+    <div class="arrow-left">←</div>
+  </a>
+
+  <section class="features-panel glass">
+    <h2 class="section-title">قوة ومميزات آيساين</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feat-icon">✍️</div>
+        <div class="feat-text">توقيع ملفات IPA مباشرة من الهاتف</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">📱</div>
+        <div class="feat-text">تنصيب مباشر دون الحاجة للكمبيوتر</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">🎓</div>
+        <div class="feat-text">دمج ملفات التعديل والأدوات والـ Debs</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">⚙️</div>
+        <div class="feat-text">تغيير البندل وتكرار التطبيقات اللامحدود</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">🔧</div>
+        <div class="feat-text">مدير ملفات متكامل لفك وضغط الحزم</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">⚡</div>
+        <div class="feat-text">سرعة معالجة قصوى مع واجهة عصرية</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer glass">
+    <div class="footer-logo">ESIGN FREE</div>
+    <div>تم التطوير والبرمجة بواسطة <a href="https://t.me/atraheebb" target="_blank">اترهيب</a></div>
+  </div>
+
+</main>
+
+<audio id="successSound" src="https://ashtemobile.tututweak.com/sound.mp3" preload="none" playsinline></audio>
+
+<script>
+// ===== DRAG-DOWN TOAST TRIGGER =====
+window.addEventListener('DOMContentLoaded', () => {
+  const toast = document.getElementById('toast');
+  setTimeout(() => { toast.classList.add('show'); }, 600);
+  setTimeout(() => { toast.classList.remove('show'); toast.classList.add('hide'); }, 4200);
+});
+
+// ===== MATRIX NEON BACKGROUND (CANVAS) =====
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let dots = [], W, H;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  dots = Array.from({ length: 60 }, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    r: Math.random() * 2 + 1, alpha: Math.random() * 0.5, speed: 0.2 + Math.random() * 0.5
+  }));
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Elegant Cyber Grid Lines
+  ctx.strokeStyle = 'rgba(217, 70, 239, 0.02)';
+  ctx.lineWidth = 1;
+  const step = 50;
+  for (let x = 0; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  // Moving Glowing Dots
+  dots.forEach(d => {
+    ctx.fillStyle = `rgba(217, 70, 239, ${d.alpha})`;
+    ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI*2); ctx.fill();
+    d.y -= d.speed;
+    if(d.y < -10) { d.y = H + 10; d.x = Math.random() * W; }
+  });
+
+  requestAnimationFrame(draw);
+}
+window.addEventListener('resize', resize);
+resize(); draw();
+
+// ===== GLOWING PARTICLES GENERATOR =====
+function spawnParticle() {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  const size = Math.random() * 4 + 2;
+  const colors = ['rgba(217,70,239,0.4)', 'rgba(0,242,255,0.4)', 'rgba(139,92,246,0.3)'];
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  Object.assign(p.style, {
+    width: size + 'px', height: size + 'px',
+    background: color, left: Math.random() * 100 + 'vw',
+    animationDuration: (8 + Math.random() * 6) + 's',
+    boxShadow: `0 0 10px ${color}`
+  });
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 12000);
+}
+setInterval(spawnParticle, 900);
+
+// ===== DOWNLOAD SIMULATION ENGINE =====
+function startDownload(btn, link) {
+  if (btn.classList.contains('disabled')) return;
+  btn.classList.add('disabled');
+  
+  const fill = btn.querySelector('.progress-fill');
+  const btnText = btn.querySelector('.btnText');
+  const successIcon = btn.querySelector('.success-icon');
+  const sound = document.getElementById('successSound');
+  let pct = 0;
+
+  const interval = setInterval(() => {
+    pct += 1;
+    fill.style.width = pct + '%';
+    btnText.innerText = `جاري التحضير والتثبيت... ${pct}%`;
+    
+    if (pct >= 100) {
+      clearInterval(interval);
+      btnText.innerText = 'تم بدء التثبيت بنجاح! 🚀';
+      successIcon.style.display = 'inline-block';
+      sound.play().catch(() => {});
+      
+      setTimeout(() => {
+        window.location.href = link;
+        setTimeout(() => { window.location.href = 'https://t.me/atraheebb'; }, 2200);
+      }, 800);
+    }
+  }, 40);
+}
+</script>
+</body>
+</html>
